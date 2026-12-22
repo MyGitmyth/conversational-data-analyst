@@ -13,6 +13,12 @@ flowchart LR
   G --> R[Rows + query provenance + chart metadata]
 ```
 
+## Demo screenshot
+
+Captured from the actual running application by the GitHub Actions browser smoke test using synthetic data.
+
+![Completed interactive demo](docs/demo.png)
+
 ## Interactive browser demo (v0.2)
 
 ```bash
