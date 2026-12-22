@@ -20,3 +20,14 @@ class APITests(unittest.TestCase):
                 self.assertIn("Query business metrics",c.get("/").text)
                 self.assertIn("revenue",c.get("/catalog").json()["metrics"])
                 self.assertEqual(c.post("/ask",json={"question":"revenue","mode":"ollama"}).status_code,503)
+
+class StructuredModelContract(unittest.TestCase):
+    def test_schema_sent_and_validated(self):
+        from data_analyst.analytics import OllamaPlanner,PLAN_SCHEMA
+        import json
+        from io import BytesIO
+        plan={"metric":"revenue","group_by":None,"region":None,"product":None,"start":None,"end":None,"limit":20}
+        response=BytesIO(json.dumps({"message":{"content":json.dumps(plan)}}).encode())
+        with patch("urllib.request.urlopen",return_value=response) as req:
+            self.assertEqual(OllamaPlanner().plan("total revenue").metric,"revenue")
+            self.assertEqual(json.loads(req.call_args.args[0].data)["format"],PLAN_SCHEMA)

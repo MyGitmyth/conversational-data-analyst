@@ -82,4 +82,4 @@ The synthetic fixture supplies known answers for seven scalar questions, includi
 
 ## Limitations
 
-The default planner is rule-based, not a general natural-language SQL model. Unsupported or ambiguous wording may still be misinterpreted. The optional live model is not benchmarked. There is no production database, authentication, cross-tenant authorization, conversational memory or rendered chart UI; the API returns chart metadata. See [design notes](docs/design.md).
+The default planner is rule-based, not a general natural-language SQL model. Unsupported or ambiguous wording may still be misinterpreted. The first real Qwen3 0.6B smoke run rejected all four invalid plans; it did not execute SQL. The revised planner supplies a JSON schema and is being re-evaluated. See the [measured model reports](https://github.com/MyGitmyth/llm-eval-observability/tree/main/evaluation). There is no production database, authentication, cross-tenant authorization or conversational memory. The browser demo renders charts from API results. See [design notes](docs/design.md).

@@ -105,13 +105,26 @@ def execute(path:Path,p:Plan)->dict:
         return {"status":"ok","plan":asdict(p),"sql":sql,"parameters":args,"rows":rows,"unit":"USD" if currency else "count","definition":"Completed orders only; USD converted from integer cents.", "chart":{"type":"bar" if p.group_by else "number","dimension":p.group_by,"metric":p.metric}}
     finally:db.close()
 
+PLAN_SCHEMA={
+    "type":"object","additionalProperties":False,
+    "properties":{
+        "metric":{"enum":[*METRICS,None]},
+        "group_by":{"enum":[*DIMENSIONS,None]},
+        "region":{"enum":[*sorted(REGIONS),None]},
+        "product":{"enum":[*sorted(PRODUCTS),None]},
+        "start":{"type":["string","null"]},"end":{"type":["string","null"]},
+        "limit":{"type":"integer","minimum":1,"maximum":100}
+    },
+    "required":["metric","group_by","region","product","start","end","limit"]
+}
 class OllamaPlanner:
     """Optional local model returns a typed plan, never executable SQL."""
     def __init__(self,model="qwen3:4b"):self.model=model
     def plan(self,question):
         from urllib.request import Request,urlopen
-        schema={"metric":list(METRICS),"group_by":[*DIMENSIONS,None],"region":[*sorted(REGIONS),None],"product":[*sorted(PRODUCTS),None],"start":"YYYY-MM-DD or null","end":"YYYY-MM-DD or null","limit":"1–100"}
-        body={"model":self.model,"stream":False,"format":"json","think":False,"messages":[{"role":"system","content":"Return a JSON object using only these fields and allowed values. Never generate SQL. If unclear return {}. "+json.dumps(schema)},{"role":"user","content":question}],"options":{"temperature":0}}
+        body={"model":self.model,"stream":False,"format":PLAN_SCHEMA,"think":False,
+              "messages":[{"role":"system","content":"Map the question to an analytics plan: revenue is total sales, orders is count of completed orders, units is quantity, average_order_value is average sales per order. Set group_by only for a requested grouping. Set region/product only for explicit filters. Copy explicit ISO dates; use null for unused filters/dimensions. Use limit 20 unless requested. Use null metric if unsupported. Never generate SQL."},{"role":"user","content":question}],
+              "options":{"temperature":0,"num_predict":250}}
         req=Request("http://127.0.0.1:11434/api/chat",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
         with urlopen(req,timeout=60) as response:payload=json.loads(json.load(response)["message"]["content"])
         return validate(payload)
