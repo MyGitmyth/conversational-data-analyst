@@ -83,3 +83,14 @@ The synthetic fixture supplies known answers for seven scalar questions, includi
 ## Limitations
 
 The default planner is rule-based, not a general natural-language SQL model. Unsupported or ambiguous wording may still be misinterpreted. The first real Qwen3 0.6B smoke run rejected all four invalid plans; it did not execute SQL. A schema-constrained follow-up reached 2/4 with zero adapter errors, but two structurally valid plans invented filters. The planner now requires agreement with an explicit supported metric and deterministically grounds optional filters, grouping, dates and limit in the user text. Unsupported wording is rejected. This hybrid model-plus-rules design is intentionally limited, rather than general-purpose natural-language SQL. See the [measured model reports](https://github.com/MyGitmyth/llm-eval-observability/tree/main/evaluation). There is no production database, authentication, cross-tenant authorization or conversational memory. The browser demo renders charts from API results. See [design notes](docs/design.md).
+
+## Independent DuckDB parity check
+
+```bash
+pip install -e '.[api,warehouse]'
+uvicorn data_analyst.api:app
+curl -s http://127.0.0.1:8000/verify -H 'Content-Type: application/json' \
+  -d '{"question":"Show revenue by region","mode":"rules"}'
+```
+
+The endpoint validates the question against the existing semantic catalog, copies a bounded read-only snapshot of orders into independent temporary SQLite and in-memory DuckDB databases, then executes the same parameterized query on both. It returns both result sets, the snapshot row count, DuckDB version, and exact parity status. External DuckDB file/network access is disabled. Neither user nor model supplies raw SQL. The CI integration job verifies totals, dimensions, filters, averages, empty ranges, snapshot limits, and unsupported operations against the actual DuckDB engine. This is a prototype verification check, not a claim of production warehouse performance.
