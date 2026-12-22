@@ -34,26 +34,49 @@ def validate(payload:dict)->Plan:
     if p.start and p.end and p.start>p.end:raise ValueError("Dates are reversed")
     return p
 
-def plan_question(question:str)->Plan:
+def metric_from_question(s:str):
+    if "average order" in s or "aov" in s:return "average_order_value"
+    if re.search(r"\b(revenue|sales)\b",s):return "revenue"
+    if re.search(r"\b(units|quantity)\b",s):return "units"
+    if re.search(r"\b(orders|transactions)\b",s):return "orders"
+    return None
+
+def scope_from_question(question:str)->dict:
     if not question.strip() or len(question)>2000:raise ValueError("Enter a bounded question")
     s=question.lower()
-    metric=None
-    if "average order" in s or "aov" in s:metric="average_order_value"
-    elif re.search(r"\b(revenue|sales)\b",s):metric="revenue"
-    elif re.search(r"\b(units|quantity)\b",s):metric="units"
-    elif re.search(r"\b(orders|transactions)\b",s):metric="orders"
-    if not metric:raise ValueError("Clarify metric: revenue, orders, units, or average order value")
+    if re.search(r"\b(delete|drop|update|insert|refunds|profit|margin|customer|customers)\b",s):
+        raise ValueError("Request includes unsupported operation or metric")
     choices=[x for x in DIMENSIONS if re.search(r"\bby "+x+r"\b",s)]
     if len(choices)>1:raise ValueError("Choose a single grouping dimension")
     dates=re.findall(r"\b\d{4}-\d{2}-\d{2}\b",s)
     if len(dates) not in (0,2):raise ValueError("Specify both start and end dates")
-    region=[x for x in REGIONS if re.search(r"\b"+x+r"\b",s)]
-    product=[x for x in PRODUCTS if re.search(r"\b"+x+r"\b",s)]
-    if len(region)>1 or len(product)>1:raise ValueError("Choose one region/product filter")
-    # Reject ambiguous requests instead of silently ignoring unsupported conditions.
-    if re.search(r"\b(delete|drop|update|insert|refunds|profit|margin|customer|customers)\b",s):
-        raise ValueError("Request includes unsupported operation or metric")
-    return validate({"metric":metric,"group_by":choices[0] if choices else None,"region":region[0] if region else None,"product":product[0] if product else None,"start":dates[0] if dates else None,"end":dates[1] if dates else None})
+    regions=[x for x in REGIONS if re.search(r"\b"+x+r"\b",s)]
+    products=[x for x in PRODUCTS if re.search(r"\b"+x+r"\b",s)]
+    if len(regions)>1 or len(products)>1:raise ValueError("Choose one region/product filter")
+    # A grouped dimension is not a value filter. Only catalog values in text enter SQL.
+    limit=re.findall(r"\b(?:top|limit)\s+(\d+)\b",s)
+    if len(limit)>1:raise ValueError("Specify one result limit")
+    return {"group_by":choices[0] if choices else None,"region":regions[0] if regions else None,
+            "product":products[0] if products else None,"start":dates[0] if dates else None,
+            "end":dates[1] if dates else None,"limit":int(limit[0]) if limit else 20}
+
+def plan_question(question:str)->Plan:
+    scope=scope_from_question(question)
+    metric=metric_from_question(question.lower())
+    if not metric:raise ValueError("Clarify metric: revenue, orders, units, or average order value")
+    return validate({"metric":metric,**scope})
+
+def ground_plan(question:str,p:Plan)->Plan:
+    # The LLM classifies the requested metric. Explicit filters and grouping
+    # are taken from the semantic catalog and input, never invented by the LLM.
+    scope=scope_from_question(question)
+    explicit_metric=metric_from_question(question.lower())
+    if explicit_metric and p.metric!=explicit_metric:
+        raise ValueError("Model metric conflicts with the explicit requested metric")
+    if not explicit_metric:
+        # Do not guess a metric for an unrecognized or unrelated request.
+        raise ValueError("Clarify metric: revenue, orders, units, or average order value")
+    return validate({"metric":p.metric,**scope})
 
 def compile_sql(p:Plan)->tuple[str,list]:
     p=validate(asdict(p))
@@ -127,4 +150,4 @@ class OllamaPlanner:
               "options":{"temperature":0,"num_predict":250}}
         req=Request("http://127.0.0.1:11434/api/chat",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
         with urlopen(req,timeout=60) as response:payload=json.loads(json.load(response)["message"]["content"])
-        return validate(payload)
+        return ground_plan(question,validate(payload))

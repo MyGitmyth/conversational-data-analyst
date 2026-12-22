@@ -31,3 +31,11 @@ class StructuredModelContract(unittest.TestCase):
         with patch("urllib.request.urlopen",return_value=response) as req:
             self.assertEqual(OllamaPlanner().plan("total revenue").metric,"revenue")
             self.assertEqual(json.loads(req.call_args.args[0].data)["format"],PLAN_SCHEMA)
+    def test_explicit_query_scope_overrides_invented_filters(self):
+        from data_analyst.analytics import ground_plan,Plan
+        invented=Plan("revenue","region","east","support","2023-01-01","2023-12-31",10)
+        self.assertEqual(ground_plan("total revenue",invented),Plan("revenue"))
+        self.assertEqual(ground_plan("revenue in the east",invented),Plan("revenue",region="east"))
+        with self.assertRaises(ValueError):ground_plan("total orders",invented)
+        with self.assertRaises(ValueError):ground_plan("delete orders",Plan("orders"))
+        with self.assertRaises(ValueError):ground_plan("tell me a joke",invented)
