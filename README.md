@@ -1,5 +1,7 @@
 # Conversational Data Analyst
 
+**[Try the hosted interactive demo](https://mygitmyth.github.io/MyGitmyth/demos/sql/)** — no installation or API key. Hosted mode runs deterministic Python in the browser; optional server-side integrations require the local setup described below.
+
 ![CI](https://github.com/MyGitmyth/conversational-data-analyst/actions/workflows/ci.yml/badge.svg)
 
 Convert natural-language business questions into a constrained semantic query plan, compile parameterized SQL, execute against a read-only database, and return inspectable results. This example uses a fictional completed-order dataset.
@@ -94,3 +96,5 @@ curl -s http://127.0.0.1:8000/verify -H 'Content-Type: application/json' \
 ```
 
 The endpoint validates the question against the existing semantic catalog, copies a bounded read-only snapshot of orders into independent temporary SQLite and in-memory DuckDB databases, then executes the same parameterized query on both. It returns both result sets, the snapshot row count, DuckDB version, and exact parity status. External DuckDB file/network access is disabled. Neither user nor model supplies raw SQL. The CI integration job verifies totals, dimensions, filters, averages, empty ranges, snapshot limits, and unsupported operations against the actual DuckDB engine. This is a prototype verification check, not a claim of production warehouse performance.
+
+**Verified integration:** The DuckDB CI job completed successfully across totals, grouped results, filters, averages and empty ranges. [GitHub Actions evidence](https://github.com/MyGitmyth/conversational-data-analyst/actions/runs/51090036400).
