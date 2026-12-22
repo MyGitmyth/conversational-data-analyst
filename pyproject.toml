@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "conversational-data-analyst"
+version = "0.1.0"
+description = "Natural language analytics with validated SQL plans"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+api = ["fastapi>=0.110,<1", "uvicorn>=0.29,<1"]
+
+[project.scripts]
+conversational-data-analyst = "data_analyst.cli:main"
+[tool.setuptools.packages.find]
+where = ["src"]

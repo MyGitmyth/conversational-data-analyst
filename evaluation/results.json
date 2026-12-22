@@ -1,0 +1,44 @@
+[
+  {
+    "question": "total revenue",
+    "expected": 1050,
+    "actual": 1050.0,
+    "passed": true
+  },
+  {
+    "question": "count orders",
+    "expected": 7,
+    "actual": 7,
+    "passed": true
+  },
+  {
+    "question": "revenue east",
+    "expected": 450,
+    "actual": 450.0,
+    "passed": true
+  },
+  {
+    "question": "average order value",
+    "expected": 150,
+    "actual": 150.0,
+    "passed": true
+  },
+  {
+    "question": "revenue 2026-01-01 to 2026-01-31",
+    "expected": 250,
+    "actual": 250.0,
+    "passed": true
+  },
+  {
+    "question": "units",
+    "expected": 14,
+    "actual": 14,
+    "passed": true
+  },
+  {
+    "question": "sales central",
+    "expected": 150,
+    "actual": 150.0,
+    "passed": true
+  }
+]
